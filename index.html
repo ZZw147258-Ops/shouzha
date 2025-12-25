@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能知识库管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="navbar">
+        <div class="navbar-left">
+            <div class="logo">
+                <i class="fas fa-brain"></i>
+                <span>智能知识库</span>
+            </div>
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="global-search" placeholder="搜索笔记、标签或内容...">
+            </div>
+        </div>
+        <div class="navbar-right">
+            <button class="btn btn-primary" id="new-note-btn">
+                <i class="fas fa-plus"></i> 新建笔记
+            </button>
+            <div class="user-menu">
+                <i class="fas fa-user-circle"></i>
+                <div class="dropdown">
+                    <a href="#"><i class="fas fa-cog"></i> 设置</a>
+                    <a href="#"><i class="fas fa-download"></i> 导出数据</a>
+                    <a href="#" id="show-storage-path"><i class="fas fa-folder"></i> 查看存储位置</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <div class="container">
+        <!-- 左侧边栏 -->
+        <aside class="sidebar">
+            <!-- 工作区切换 -->
+            <div class="workspace-section">
+                <h3><i class="fas fa-th-large"></i> 工作区</h3>
+                <div class="workspace-tabs">
+                    <button class="workspace-tab active" data-view="notes">
+                        <i class="fas fa-sticky-note"></i> 笔记
+                    </button>
+                    <button class="workspace-tab" data-view="knowledge-graph">
+                        <i class="fas fa-project-diagram"></i> 知识图谱
+                    </button>
+                    <button class="workspace-tab" data-view="templates">
+                        <i class="fas fa-layer-group"></i> 模板
+                    </button>
+                    <button class="workspace-tab" data-view="trash">
+                        <i class="fas fa-trash"></i> 回收站
+                    </button>
+                </div>
+            </div>
+
+            <!-- 文件夹结构 -->
+            <div class="folders-section">
+                <h3><i class="fas fa-folder"></i> 文件夹</h3>
+                <div class="folders-tree" id="folders-tree">
+                    <!-- 动态生成文件夹树 -->
+                </div>
+                <button class="btn-add-folder" id="add-folder-btn">
+                    <i class="fas fa-plus-circle"></i> 新建文件夹
+                </button>
+            </div>
+
+            <!-- 标签系统 -->
+            <div class="tags-section">
+                <h3><i class="fas fa-tags"></i> 标签</h3>
+                <div class="tags-cloud" id="tags-cloud">
+                    <!-- 动态生成标签云 -->
+                </div>
+                <button class="btn-add-tag" id="add-tag-btn">
+                    <i class="fas fa-plus-circle"></i> 新建标签
+                </button>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="stats-section">
+                <h3><i class="fas fa-chart-bar"></i> 统计</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-number" id="total-notes">0</span>
+                        <span class="stat-label">笔记</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="total-words">0</span>
+                        <span class="stat-label">字数</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="total-tags">0</span>
+                        <span class="stat-label">标签</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number" id="storage-used">0MB</span>
+                        <span class="stat-label">存储</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中央内容区 -->
+        <main class="main-content">
+            <!-- 视图切换区 -->
+            <div class="view-header">
+                <div class="view-tabs" id="view-tabs">
+                    <button class="view-tab active" data-view="list">
+                        <i class="fas fa-list"></i> 列表视图
+                    </button>
+                    <button class="view-tab" data-view="grid">
+                        <i class="fas fa-th"></i> 网格视图
+                    </button>
+                    <button class="view-tab" data-view="kanban">
+                        <i class="fas fa-columns"></i> 看板视图
+                    </button>
+                    <button class="view-tab" data-view="calendar">
+                        <i class="fas fa-calendar"></i> 日历视图
+                    </button>
+                </div>
+                <div class="view-actions">
+                    <button class="btn-action" id="sort-notes" title="排序">
+                        <i class="fas fa-sort-amount-down"></i>
+                    </button>
+                    <button class="btn-action" id="filter-notes" title="筛选">
+                        <i class="fas fa-filter"></i>
+                    </button>
+                    <button class="btn-action" id="bulk-actions" title="批量操作">
+                        <i class="fas fa-tasks"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 笔记列表/网格视图 -->
+            <div class="notes-container" id="notes-container">
+                <!-- 动态生成笔记卡片 -->
+                <div class="empty-state" id="empty-state">
+                    <i class="fas fa-clipboard-list fa-3x"></i>
+                    <h3>还没有笔记</h3>
+                    <p>点击"新建笔记"按钮开始记录</p>
+                </div>
+            </div>
+
+            <!-- 知识图谱视图 -->
+            <div class="graph-container hidden" id="graph-container">
+                <div class="graph-header">
+                    <h3><i class="fas fa-project-diagram"></i> 知识图谱</h3>
+                    <div class="graph-controls">
+                        <button class="btn-small" id="generate-graph">
+                            <i class="fas fa-sync"></i> 生成图谱
+                        </button>
+                        <button class="btn-small" id="export-graph">
+                            <i class="fas fa-download"></i> 导出图片
+                        </button>
+                    </div>
+                </div>
+                <div class="graph-canvas" id="graph-canvas">
+                    <canvas id="knowledge-graph"></canvas>
+                </div>
+                <div class="graph-stats">
+                    <div class="graph-stat">
+                        <span>节点数: <span id="node-count">0</span></span>
+                    </div>
+                    <div class="graph-stat">
+                        <span>连接数: <span id="edge-count">0</span></span>
+                    </div>
+                    <div class="graph-stat">
+                        <span>发现关联: <span id="relation-count">0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模板管理视图 -->
+            <div class="templates-container hidden" id="templates-container">
+                <div class="templates-header">
+                    <h3><i class="fas fa-layer-group"></i> 模板库</h3>
+                    <button class="btn btn-primary" id="create-template">
+                        <i class="fas fa-plus"></i> 新建模板
+                    </button>
+                </div>
+                <div class="templates-grid" id="templates-grid">
+                    <!-- 模板卡片 -->
+                </div>
+            </div>
+        </main>
+
+        <!-- 右侧编辑器 -->
+        <aside class="editor-sidebar" id="editor-sidebar">
+            <div class="editor-header">
+                <h3 id="editor-title">编辑笔记</h3>
+                <button class="btn-close-editor" id="close-editor">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="editor-body">
+                <!-- 笔记元数据 -->
+                <div class="note-metadata">
+                    <div class="metadata-item">
+                        <label><i class="fas fa-heading"></i> 标题</label>
+                        <input type="text" id="note-title" placeholder="输入笔记标题...">
+                    </div>
+                    <div class="metadata-item">
+                        <label><i class="fas fa-folder"></i> 文件夹</label>
+                        <select id="note-folder">
+                            <option value="">选择文件夹</option>
+                        </select>
+                    </div>
+                    <div class="metadata-item">
+                        <label><i class="fas fa-tags"></i> 标签</label>
+                        <div class="tags-input" id="tags-input">
+                            <!-- 标签输入区域 -->
+                        </div>
+                    </div>
+                    <div class="metadata-item">
+                        <label><i class="fas fa-star"></i> 重要性</label>
+                        <div class="importance-stars" id="importance-stars">
+                            <i class="far fa-star" data-value="1"></i>
+                            <i class="far fa-star" data-value="2"></i>
+                            <i class="far fa-star" data-value="3"></i>
+                            <i class="far fa-star" data-value="4"></i>
+                            <i class="far fa-star" data-value="5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 内容整理工具 -->
+                <div class="organizer-tools">
+                    <h4><i class="fas fa-magic"></i> 内容整理工具</h4>
+                    <div class="tool-buttons">
+                        <button class="tool-btn" data-tool="summarize">
+                            <i class="fas fa-file-contract"></i> 自动摘要
+                        </button>
+                        <button class="tool-btn" data-tool="categorize">
+                            <i class="fas fa-sitemap"></i> 智能分类
+                        </button>
+                        <button class="tool-btn" data-tool="extract-keywords">
+                            <i class="fas fa-key"></i> 提取关键词
+                        </button>
+                        <button class="tool-btn" data-tool="clean-format">
+                            <i class="fas fa-broom"></i> 清理格式
+                        </button>
+                        <button class="tool-btn" data-tool="generate-outline">
+                            <i class="fas fa-list-ol"></i> 生成大纲
+                        </button>
+                        <button class="tool-btn" data-tool="find-relations">
+                            <i class="fas fa-link"></i> 发现关联
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 编辑器区域 -->
+                <div class="editor-wrapper">
+                    <div class="editor-toolbar">
+                        <button class="edit-btn" data-format="bold"><i class="fas fa-bold"></i></button>
+                        <button class="edit-btn" data-format="italic"><i class="fas fa-italic"></i></button>
+                        <button class="edit-btn" data-format="underline"><i class="fas fa-underline"></i></button>
+                        <button class="edit-btn" data-format="heading"><i class="fas fa-heading"></i></button>
+                        <button class="edit-btn" data-format="list"><i class="fas fa-list-ul"></i></button>
+                        <button class="edit-btn" data-format="code"><i class="fas fa-code"></i></button>
+                        <button class="edit-btn" data-format="link"><i class="fas fa-link"></i></button>
+                        <button class="edit-btn" data-format="image"><i class="fas fa-image"></i></button>
+                    </div>
+                    <div class="editor-content" id="editor-content" contenteditable="true" placeholder="开始输入内容..."></div>
+                    <div class="editor-footer">
+                        <div class="editor-stats">
+                            <span id="word-count">0 字</span>
+                            <span id="char-count">0 字符</span>
+                            <span id="last-saved">未保存</span>
+                        </div>
+                        <div class="editor-actions">
+                            <button class="btn btn-secondary" id="save-draft">保存草稿</button>
+                            <button class="btn btn-primary" id="save-note">保存笔记</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 预览区域 -->
+                <div class="preview-section">
+                    <h4><i class="fas fa-eye"></i> 预览</h4>
+                    <div class="preview-content" id="preview-content"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 模态框 -->
+    <div class="modal" id="storage-info-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-folder"></i> 数据存储位置</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="storage-info">
+                    <h4>📁 本地存储路径</h4>
+                    <div class="path-display">
+                        <code id="storage-path">正在获取路径...</code>
+                        <button class="btn-copy" id="copy-path">
+                            <i class="fas fa-copy"></i> 复制
+                        </button>
+                    </div>
+                    
+                    <div class="storage-structure">
+                        <h5>📋 目录结构：</h5>
+                        <pre id="directory-tree">正在读取目录结构...</pre>
+                    </div>
+                    
+                    <div class="storage-actions">
+                        <button class="btn-action" id="open-folder">
+                            <i class="fas fa-folder-open"></i> 打开文件夹
+                        </button>
+                        <button class="btn-action" id="backup-data">
+                            <i class="fas fa-save"></i> 备份数据
+                        </button>
+                        <button class="btn-action" id="import-data">
+                            <i class="fas fa-file-import"></i> 导入数据
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 脚本 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
